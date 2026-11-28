@@ -1,0 +1,92 @@
+<svg width="620" height="220" viewBox="0 0 620 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Soft Liquid Glass Fill -->
+    <linearGradient id="glassFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#F1F5F9" stop-opacity="0.56"/>
+    </linearGradient>
+    <!-- Specular Glass Border -->
+    <linearGradient id="glassStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.90"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+    </linearGradient>
+    <!-- Soft Drop Shadow -->
+    <filter id="pillShadow" x="-20%" y="-30%" width="140%" height="190%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- Preview Background (Delete in Figma if not needed) -->
+  <rect id="Canvas_Background" width="620" height="220" rx="16" fill="#E8EEF8"/>
+
+  <!-- STATE 1: ACTIVE BREAK PILL (262 x 50) -->
+  <g id="LookAway_Pill_Active" transform="translate(36, 40)">
+    <!-- Capsule Container -->
+    <rect id="Pill_Container" x="0" y="0" width="262" height="50" rx="25" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1" filter="url(#pillShadow)"/>
+
+    <!-- Countdown Ring (30x30) -->
+    <g id="Countdown_Ring" transform="translate(10, 10)">
+      <circle id="Ring_Track" cx="15" cy="15" r="13.5" stroke="#0F172A" stroke-opacity="0.14" stroke-width="2.5"/>
+      <circle id="Ring_Progress" cx="15" cy="15" r="13.5" stroke="#009EE0" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="84.82" stroke-dashoffset="24" transform="rotate(-90 15 15)"/>
+      <text id="Ring_Number" x="15" y="18.5" text-anchor="middle" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="700" fill="#0F172A">18</text>
+    </g>
+
+    <!-- Text Group -->
+    <g id="Text_Content" transform="translate(50, 0)">
+      <text id="Title" x="0" y="22" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Blink 20 times</text>
+      <text id="Subtitle" x="0" y="36" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="500" fill="#475569">Blink 3 / 20</text>
+    </g>
+
+    <!-- Action Buttons -->
+    <g id="Action_Buttons" transform="translate(197, 13)">
+      <!-- Speaker Toggle -->
+      <g id="Button_Speaker">
+        <circle cx="12" cy="12" r="12" fill="#0F172A" fill-opacity="0.08"/>
+        <path d="M8.5 10.2H10.3L12.8 8.2V15.8L10.3 13.8H8.5V10.2Z" fill="#0F172A"/>
+        <path d="M14.5 10.1C15.1 10.6 15.4 11.3 15.4 12C15.4 12.7 15.1 13.4 14.5 13.9" stroke="#0F172A" stroke-width="1.2" stroke-linecap="round"/>
+      </g>
+      <!-- Close Button -->
+      <g id="Button_Close" transform="translate(29, 0)">
+        <circle cx="12" cy="12" r="12" fill="#0F172A" fill-opacity="0.08"/>
+        <path d="M9.2 9.2L14.8 14.8M14.8 9.2L9.2 14.8" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- STATE 2: BREATHING ROOM (First 5s) -->
+  <g id="LookAway_Pill_Breathing" transform="translate(322, 40)">
+    <rect id="Pill_Container_Breathing" x="0" y="0" width="262" height="50" rx="25" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1" filter="url(#pillShadow)"/>
+    <g id="Countdown_Ring_Breathing" transform="translate(10, 10)">
+      <circle cx="15" cy="15" r="13.5" stroke="#0F172A" stroke-opacity="0.14" stroke-width="2.5"/>
+      <circle cx="15" cy="15" r="13.5" stroke="#009EE0" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="84.82" stroke-dashoffset="74" transform="rotate(-90 15 15)"/>
+      <text x="15" y="18.5" text-anchor="middle" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="700" fill="#0F172A">23</text>
+    </g>
+    <g id="Text_Content_Breathing" transform="translate(50, 0)">
+      <text x="0" y="22" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Blink 20 times</text>
+      <text x="0" y="36" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="500" fill="#475569" fill-opacity="0.65">Look away...</text>
+    </g>
+    <g id="Action_Buttons_Breathing" transform="translate(197, 13)">
+      <circle cx="12" cy="12" r="12" fill="#0F172A" fill-opacity="0.08"/>
+      <path d="M8.5 10.2H10.3L12.8 8.2V15.8L10.3 13.8H8.5V10.2Z" fill="#0F172A"/>
+      <path d="M14.5 10.1C15.1 10.6 15.4 11.3 15.4 12C15.4 12.7 15.1 13.4 14.5 13.9" stroke="#0F172A" stroke-width="1.2" stroke-linecap="round"/>
+      <g transform="translate(29, 0)">
+        <circle cx="12" cy="12" r="12" fill="#0F172A" fill-opacity="0.08"/>
+        <path d="M9.2 9.2L14.8 14.8M14.8 9.2L9.2 14.8" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- STATE 3: COMPLETED PILL -->
+  <g id="LookAway_Pill_Completed" transform="translate(179, 128)">
+    <rect id="Pill_Container_Done" x="0" y="0" width="262" height="50" rx="25" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1" filter="url(#pillShadow)"/>
+    <g id="Check_Ring" transform="translate(10, 10)">
+      <circle cx="15" cy="15" r="15" fill="#22C55E" fill-opacity="0.18"/>
+      <path d="M10.2 15.2L13.4 18.4L19.8 12" stroke="#16A34A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="Text_Content_Done" transform="translate(50, 0)">
+      <text x="0" y="22" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Eyes refreshed!</text>
+      <text x="0" y="36" font-family="SF Pro Rounded, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="500" fill="#475569">Back to work</text>
+    </g>
+  </g>
+</svg>
