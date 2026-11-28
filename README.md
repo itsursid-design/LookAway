@@ -52,7 +52,7 @@ When staring at a screen, your blink rate drops by **50–66%**—leading to dry
 
 ### Download & Install
 
-1. Download **`LookAway-1.0.dmg`** from the [Releases](../../releases) page.
+1. Download **`LookAway-v1.dmg`** from the [Releases](../../releases) page.
 2. Open the DMG and drag **LookAway.app** into your **Applications** folder.
 3. Launch **LookAway** — look for the icon in your top-right menu bar.
    > **First launch note:** Because this free build isn't Apple-notarized, macOS may show an "unidentified developer" prompt once. Right-click **LookAway.app → Open** (or go to **System Settings → Privacy & Security → Open Anyway**).
