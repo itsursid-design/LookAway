@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -6,89 +7,11 @@ struct LookAwayApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(manager.isPaused ? "Timer Paused" : "Next break in \(manager.detailedTimeString)")
-                    .font(.headline)
-                Text("Breaks today: \(manager.breaksCompletedToday)")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-            }
-            .padding(.vertical, 4)
-
-            Divider()
-
-            Button("Take Break Now") {
-                manager.triggerBreakNow()
-            }
-            .keyboardShortcut("b")
-
-            Button("Snooze 5 Minutes") {
-                manager.snooze(minutes: 5)
-            }
-
-            Button(manager.isPaused ? "Resume Timer" : "Pause Timer") {
-                manager.togglePause()
-            }
-            .keyboardShortcut("p")
-
-            Button("Reset Timer") {
-                manager.resetWorkTimer()
-            }
-
-            Divider()
-
-            Menu("Work Interval") {
-                Button("15 minutes" + (manager.workIntervalSeconds == 15 * 60 ? " ✓" : "")) {
-                    manager.setWorkInterval(seconds: 15 * 60)
-                }
-                Button("20 minutes (Default)" + (manager.workIntervalSeconds == 20 * 60 ? " ✓" : "")) {
-                    manager.setWorkInterval(seconds: 20 * 60)
-                }
-                Button("30 minutes" + (manager.workIntervalSeconds == 30 * 60 ? " ✓" : "")) {
-                    manager.setWorkInterval(seconds: 30 * 60)
-                }
-                Divider()
-                Button("10 seconds (Demo)" + (manager.workIntervalSeconds == 10 ? " ✓" : "")) {
-                    manager.setWorkInterval(seconds: 10)
-                }
-            }
-
-            Menu("Break Duration") {
-                Button("20 seconds" + (manager.breakDurationSeconds == 20 ? " ✓" : "")) {
-                    manager.setBreakDuration(seconds: 20)
-                }
-                Button("25 seconds (Default)" + (manager.breakDurationSeconds == 25 ? " ✓" : "")) {
-                    manager.setBreakDuration(seconds: 25)
-                }
-                Button("30 seconds" + (manager.breakDurationSeconds == 30 ? " ✓" : "")) {
-                    manager.setBreakDuration(seconds: 30)
-                }
-            }
-
-            Menu("Menu Bar Icon") {
-                ForEach(MenuBarIconStyle.allCases, id: \.self) { style in
-                    Button(style.label + (manager.menuBarIconStyle == style ? " ✓" : "")) {
-                        manager.menuBarIconStyle = style
-                    }
-                }
-                Divider()
-                Toggle("Show Countdown", isOn: $manager.showMenuBarCountdown)
-            }
-
-            Toggle("Blink Pacing Beeps (20×)", isOn: $manager.blinkBeepEnabled)
-            Toggle("Start Chime", isOn: $manager.soundEnabled)
-            Toggle("Launch at Login", isOn: $manager.launchAtLogin)
-
-            Divider()
-
-            Button("Quit LookAway") {
-                NSApplication.shared.terminate(nil)
-            }
-            .keyboardShortcut("q")
+            MenuBarPopoverView(manager: manager)
         } label: {
             HStack(spacing: 4) {
                 if manager.menuBarIconStyle != .none {
-                    Image(systemName: manager.isPaused && manager.menuBarIconStyle == .eye ? "eye.slash" : manager.menuBarIconStyle.rawValue)
+                    Image(systemName: manager.menuBarIconStyle.rawValue)
                 }
                 if manager.showMenuBarCountdown || manager.menuBarIconStyle == .none {
                     Text(manager.menuBarTimeString)
@@ -96,5 +19,283 @@ struct LookAwayApp: App {
                 }
             }
         }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+private struct MenuBarPopoverView: View {
+    @ObservedObject var manager: BreakManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            // Primary Action
+            Button(action: {
+                NSApplication.shared.keyWindow?.orderOut(nil)
+                manager.triggerBreakNow()
+            }) {
+                HStack {
+                    Text("Take Break Now")
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    Spacer()
+                    Text("⌘B")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .opacity(0.75)
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color.accentColor)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("b")
+
+            Divider()
+
+            // Visual Notification Style Cards
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Notification Style")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 7) {
+                    styleCard(style: .compactPill, title: "Compact")
+                    styleCard(style: .largePill, title: "Large")
+                    styleCard(style: .notch, title: "Notch")
+                }
+            }
+
+            Divider()
+
+            // Compact Pickers
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Work Interval")
+                        .font(.system(size: 12.5))
+                    Spacer()
+                    Picker("", selection: Binding(
+                        get: { manager.workIntervalSeconds },
+                        set: { manager.setWorkInterval(seconds: $0) }
+                    )) {
+                        ForEach(BreakManager.workIntervalPresetsMinutes, id: \.self) { mins in
+                            Text(mins == 60 ? "1 hour" : "\(mins) min").tag(mins * 60)
+                        }
+                        Divider()
+                        Text("10s (Demo)").tag(10)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .controlSize(.small)
+                    .frame(width: 108)
+                }
+
+                HStack {
+                    Text("Break Duration")
+                        .font(.system(size: 12.5))
+                    Spacer()
+                    Picker("", selection: Binding(
+                        get: { manager.breakDurationSeconds },
+                        set: { manager.setBreakDuration(seconds: $0) }
+                    )) {
+                        Text("20 sec").tag(20)
+                        Text("25 sec").tag(25)
+                        Text("30 sec").tag(30)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .controlSize(.small)
+                    .frame(width: 108)
+                }
+
+                HStack {
+                    Text("Menu Bar Icon")
+                        .font(.system(size: 12.5))
+                    Spacer()
+                    Picker("", selection: $manager.menuBarIconStyle) {
+                        ForEach(MenuBarIconStyle.allCases, id: \.self) { style in
+                            Text(style.label).tag(style)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .controlSize(.small)
+                    .frame(width: 108)
+                }
+            }
+
+            Divider()
+
+            // Clean Switches
+            VStack(spacing: 7) {
+                if manager.menuBarIconStyle != .none {
+                    toggleRow("Show Countdown", isOn: $manager.showMenuBarCountdown)
+                }
+                toggleRow("Blink Pacing Beeps (20×)", isOn: $manager.blinkBeepEnabled)
+                toggleRow("Start Chime", isOn: $manager.soundEnabled)
+                toggleRow("Launch at Login", isOn: $manager.launchAtLogin)
+            }
+
+            Divider()
+
+            // Quit
+            Button(action: {
+                NSApplication.shared.terminate(nil)
+            }) {
+                HStack {
+                    Text("Quit LookAway")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("⌘Q")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("q")
+        }
+        .padding(13)
+        .frame(width: 276)
+    }
+
+    @ViewBuilder
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .font(.system(size: 12.5))
+        }
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+    }
+
+    @ViewBuilder
+    private func styleCard(style: NotificationStyle, title: String) -> some View {
+        let isSelected = manager.notificationStyle == style
+
+        Button(action: {
+            withAnimation(.easeInOut(duration: 0.16)) {
+                manager.notificationStyle = style
+            }
+        }) {
+            VStack(spacing: 5) {
+                // Mini MacBook screen preview
+                ZStack(alignment: .top) {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.25, green: 0.31, blue: 0.48),
+                                    Color(red: 0.44, green: 0.37, blue: 0.52)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+
+                    switch style {
+                    case .compactPill:
+                        VStack(spacing: 5) {
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: 0,
+                                bottomLeadingRadius: 3,
+                                bottomTrailingRadius: 3,
+                                topTrailingRadius: 0
+                            )
+                            .fill(Color.black)
+                            .frame(width: 24, height: 5)
+
+                            HStack(spacing: 3) {
+                                Circle()
+                                    .fill(Color.cyan)
+                                    .frame(width: 6, height: 6)
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(Color.black.opacity(0.45))
+                                    .frame(width: 18, height: 3.5)
+                            }
+                            .padding(.horizontal, 5)
+                            .frame(width: 44, height: 12)
+                            .background(Color.white.opacity(0.85))
+                            .clipShape(Capsule())
+                        }
+
+                    case .largePill:
+                        VStack(spacing: 5) {
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: 0,
+                                bottomLeadingRadius: 3,
+                                bottomTrailingRadius: 3,
+                                topTrailingRadius: 0
+                            )
+                            .fill(Color.black)
+                            .frame(width: 24, height: 5)
+
+                            HStack(spacing: 4) {
+                                Circle()
+                                    .fill(Color.cyan)
+                                    .frame(width: 8, height: 8)
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(Color.black.opacity(0.5))
+                                    .frame(width: 24, height: 4.5)
+                            }
+                            .padding(.horizontal, 6)
+                            .frame(width: 56, height: 16)
+                            .background(Color.white.opacity(0.88))
+                            .clipShape(Capsule())
+                        }
+
+                    case .notch:
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0,
+                            bottomLeadingRadius: 8,
+                            bottomTrailingRadius: 8,
+                            topTrailingRadius: 0
+                        )
+                        .fill(Color.black.opacity(0.84))
+                        .overlay(
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: 0,
+                                bottomLeadingRadius: 8,
+                                bottomTrailingRadius: 8,
+                                topTrailingRadius: 0
+                            )
+                            .stroke(Color.white.opacity(0.24), lineWidth: 0.75)
+                            .padding(.top, -1)
+                        )
+                        .overlay(alignment: .bottom) {
+                            HStack(spacing: 4) {
+                                Circle()
+                                    .fill(Color.cyan)
+                                    .frame(width: 7, height: 7)
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(Color.white.opacity(0.75))
+                                    .frame(width: 24, height: 3.5)
+                            }
+                            .padding(.bottom, 5)
+                        }
+                        .frame(width: 54, height: 22)
+                    }
+                }
+                .frame(height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+
+                Text(title)
+                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium, design: .rounded))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+            }
+            .padding(5)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.10), lineWidth: isSelected ? 1.5 : 0.75)
+            )
+        }
+        .buttonStyle(.plain)
     }
 }

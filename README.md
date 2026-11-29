@@ -40,11 +40,13 @@ When staring at a screen, your blink rate drops by **50–66%**—leading to dry
 
 ---
 
-### Built for Performance
+### Built for Performance (v2.0)
 
-- **177 KB** stripped native Apple Silicon (`arm64`) binary
+- **3 Notification Styles** — switch visually between **Compact Pill**, **Large Pill**, and **Notch** right from the menu bar popover
+- **Flexible Work Intervals** — customize from **10 minutes up to 1 hour** (in 5-minute steps)
+- **~230 KB** stripped native Apple Silicon (`arm64`) binary with valid ad-hoc signature
 - **Zero idle GPU/glass overhead** — frees the Liquid Glass panel backing store between breaks
-- **Zero idle audio overhead** — shuts down `AVAudioEngine` immediately after each break
+- **Zero main-thread audio lag** — background-queued `AVAudioEngine` with drift-free 20-blink sync
 - **Sleep/Wake aware** — automatically resets when you open your MacBook lid
 - **100% private & offline** — no analytics, no network access, no tracking
 
@@ -52,10 +54,13 @@ When staring at a screen, your blink rate drops by **50–66%**—leading to dry
 
 ### Download & Install
 
-1. Download **`LookAway-v1.dmg`** from the [Releases](../../releases) page.
+1. Download **`LookAway-v2.dmg`** from the [Releases](../../releases) page.
 2. Open the DMG and drag **LookAway.app** into your **Applications** folder.
 3. Launch **LookAway** — look for the icon in your top-right menu bar.
-   > **First launch note:** Because this free build isn't Apple-notarized, macOS may show an "unidentified developer" prompt once. Right-click **LookAway.app → Open** (or go to **System Settings → Privacy & Security → Open Anyway**).
+   > **First launch note (macOS Sequoia / Tahoe):** Because this free build isn't Apple-notarized, macOS may show an *"is damaged"* or *"unidentified developer"* alert once. Open Terminal and run:
+   > ```bash
+   > xattr -cr /Applications/LookAway.app && open /Applications/LookAway.app
+   > ```
 
 ---
 

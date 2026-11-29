@@ -46,9 +46,9 @@ Most break-reminder apps get uninstalled within a week because they lock your sc
 
 ### Availability
 
-**LookAway 1.0** is available today **free** for macOS 14 (Sonoma) and later, including full native Liquid Glass support on macOS 26+.
+**LookAway 2.0** is available today **free** for macOS 14 (Sonoma) and later, including full native Liquid Glass support on macOS 26+.
 
-- **Download & Source:** GitHub Releases (`LookAway-v1.dmg`)
+- **Download & Source:** GitHub Releases (`LookAway-v2.dmg`)
 - **Price:** Free (Open Source)
 - **Privacy:** 100% offline. Zero analytics, zero tracking, zero network permissions.
 

@@ -34,15 +34,15 @@ cat > "$TMP_DIR/Contents/Info.plist" << 'EOF'
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.siddharth.LookAway</string>
+    <string>com.siddharthkumar.LookAway</string>
     <key>CFBundleName</key>
     <string>LookAway</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>2.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>CFBundleGetInfoString</key>
     <string>© 2027 Siddharth Kumar</string>
     <key>NSHumanReadableCopyright</key>
@@ -56,6 +56,9 @@ cat > "$TMP_DIR/Contents/Info.plist" << 'EOF'
 </dict>
 </plist>
 EOF
+
+# Re-apply a valid ad-hoc signature after strip -x (required on Apple Silicon / macOS Tahoe)
+codesign --force --deep --sign - "$TMP_DIR" >/dev/null
 
 rm -rf "$APP_DIR"
 mv "$TMP_DIR" "$APP_DIR"
