@@ -1,30 +1,105 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @main
 struct LookAwayApp: App {
-    @StateObject private var manager = BreakManager()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuBarPopoverView(manager: manager)
-        } label: {
-            HStack(spacing: 4) {
-                if manager.menuBarIconStyle != .none {
-                    Image(systemName: manager.menuBarIconStyle.rawValue)
-                }
-                if manager.showMenuBarCountdown || manager.menuBarIconStyle == .none {
-                    Text(manager.menuBarTimeString)
-                        .monospacedDigit()
-                }
-            }
+        Settings {
+            EmptyView()
         }
-        .menuBarExtraStyle(.window)
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let manager = BreakManager()
+    private var statusItem: NSStatusItem?
+    private var popover: NSPopover?
+    private var cancellables = Set<AnyCancellable>()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            button.target = self
+            button.action = #selector(togglePopover(_:))
+            button.imagePosition = .imageLeading
+        }
+        statusItem = item
+
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = NSHostingController(
+            rootView: MenuBarPopoverView(manager: manager) { [weak self] in
+                self?.closePopover()
+            }
+        )
+        popover = pop
+
+        // Sync menu bar icon & countdown text with BreakManager
+        Publishers.CombineLatest3(
+            manager.$menuBarTimeString,
+            manager.$menuBarIconStyle,
+            manager.$showMenuBarCountdown
+        )
+        .receive(on: RunLoop.main)
+        .sink { [weak self] timeText, iconStyle, showCountdown in
+            self?.updateStatusButton(timeText: timeText, iconStyle: iconStyle, showCountdown: showCountdown)
+        }
+        .store(in: &cancellables)
+    }
+
+    private func updateStatusButton(timeText: String, iconStyle: MenuBarIconStyle, showCountdown: Bool) {
+        guard let button = statusItem?.button else { return }
+
+        if iconStyle == .none {
+            button.image = nil
+        } else {
+            let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
+            let image = NSImage(systemSymbolName: iconStyle.rawValue, accessibilityDescription: "LookAway")?
+                .withSymbolConfiguration(config)
+            image?.isTemplate = true
+            button.image = image
+        }
+
+        if showCountdown || iconStyle == .none {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: 12.5, weight: .regular)
+            let prefix = iconStyle == .none ? "" : " "
+            button.attributedTitle = NSAttributedString(
+                string: prefix + timeText,
+                attributes: [.font: font]
+            )
+        } else {
+            button.title = ""
+        }
+    }
+
+    @objc private func togglePopover(_ sender: Any?) {
+        guard let popover, let button = statusItem?.button else { return }
+        if popover.isShown {
+            closePopover()
+        } else {
+            manager.hoveredMenuRow = nil
+            manager.isAdvancedExpanded = false
+            // Anchoring NSPopover to button.bounds (.minY) centers it directly below the menu bar icon
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+
+    private func closePopover() {
+        popover?.performClose(nil)
+        manager.hoveredMenuRow = nil
+        manager.isAdvancedExpanded = false
     }
 }
 
 private struct MenuBarPopoverView: View {
     @ObservedObject var manager: BreakManager
+    let closePopover: () -> Void
 
     private let dropdownWidth: CGFloat = 86
 
@@ -47,17 +122,14 @@ private struct MenuBarPopoverView: View {
     // MARK: - Main Popover Page
     private var mainPage: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Primary Action with native macOS hover highlight
             menuActionRow(id: "break", title: "Take Break Now", shortcut: "⌘B") {
-                manager.hoveredMenuRow = nil
-                NSApplication.shared.keyWindow?.orderOut(nil)
+                closePopover()
                 manager.triggerBreakNow()
             }
             .keyboardShortcut("b")
 
             Divider()
 
-            // Visual Notification Style Cards
             VStack(alignment: .leading, spacing: 6) {
                 Text("Notification Style")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -73,7 +145,6 @@ private struct MenuBarPopoverView: View {
 
             Divider()
 
-            // Pixel-identical, flush-right dropdown menus
             VStack(spacing: 8) {
                 dropdownRow(
                     title: "Work Interval",
@@ -116,7 +187,6 @@ private struct MenuBarPopoverView: View {
 
             Divider()
 
-            // Apple Control Center style sub-page drill-in (zero popover resize glitch)
             let isAdvHovered = manager.hoveredMenuRow == "advanced"
             Button(action: {
                 manager.hoveredMenuRow = nil
@@ -146,7 +216,6 @@ private struct MenuBarPopoverView: View {
 
             Divider()
 
-            // Quit with native macOS hover highlight
             menuActionRow(id: "quit", title: "Quit LookAway", shortcut: "⌘Q") {
                 NSApplication.shared.terminate(nil)
             }
