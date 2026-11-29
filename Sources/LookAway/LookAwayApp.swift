@@ -28,24 +28,25 @@ private struct MenuBarPopoverView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            // Primary Action
+            // Primary Action (normal native menu-row style, no blue fill)
             Button(action: {
                 NSApplication.shared.keyWindow?.orderOut(nil)
                 manager.triggerBreakNow()
             }) {
                 HStack {
                     Text("Take Break Now")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
                     Spacer()
                     Text("⌘B")
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .opacity(0.75)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.tertiary)
                 }
-                .foregroundColor(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color.accentColor)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(Color.primary.opacity(0.07))
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .keyboardShortcut("b")
@@ -67,7 +68,7 @@ private struct MenuBarPopoverView: View {
 
             Divider()
 
-            // Compact Pickers
+            // Right-Aligned Native Pop-Up Pickers
             VStack(spacing: 8) {
                 HStack {
                     Text("Work Interval")
@@ -86,7 +87,7 @@ private struct MenuBarPopoverView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .controlSize(.small)
-                    .frame(width: 108)
+                    .fixedSize()
                 }
 
                 HStack {
@@ -104,7 +105,7 @@ private struct MenuBarPopoverView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .controlSize(.small)
-                    .frame(width: 108)
+                    .fixedSize()
                 }
 
                 HStack {
@@ -119,14 +120,14 @@ private struct MenuBarPopoverView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .controlSize(.small)
-                    .frame(width: 108)
+                    .fixedSize()
                 }
             }
 
             Divider()
 
-            // Clean Switches
-            VStack(spacing: 7) {
+            // Flush-Left Labels & Flush-Right Switches
+            VStack(spacing: 8) {
                 if manager.menuBarIconStyle != .none {
                     toggleRow("Show Countdown", isOn: $manager.showMenuBarCountdown)
                 }
@@ -147,7 +148,7 @@ private struct MenuBarPopoverView: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     Text("⌘Q")
-                        .font(.system(size: 11))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(.tertiary)
                 }
                 .padding(.horizontal, 4)
@@ -163,12 +164,15 @@ private struct MenuBarPopoverView: View {
 
     @ViewBuilder
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
+        HStack {
             Text(title)
                 .font(.system(size: 12.5))
+            Spacer()
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
         }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
     }
 
     @ViewBuilder
@@ -181,7 +185,6 @@ private struct MenuBarPopoverView: View {
             }
         }) {
             VStack(spacing: 5) {
-                // Mini MacBook screen preview
                 ZStack(alignment: .top) {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(
