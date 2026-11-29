@@ -26,9 +26,26 @@ struct LookAwayApp: App {
 private struct MenuBarPopoverView: View {
     @ObservedObject var manager: BreakManager
 
-    private let pickerWidth: CGFloat = 88
+    private let dropdownWidth: CGFloat = 86
 
     var body: some View {
+        Group {
+            if manager.isAdvancedExpanded {
+                advancedPage
+            } else {
+                mainPage
+            }
+        }
+        .padding(11)
+        .frame(width: 276)
+        .onDisappear {
+            manager.hoveredMenuRow = nil
+            manager.isAdvancedExpanded = false
+        }
+    }
+
+    // MARK: - Main Popover Page
+    private var mainPage: some View {
         VStack(alignment: .leading, spacing: 10) {
             // Primary Action with native macOS hover highlight
             menuActionRow(id: "break", title: "Take Break Now", shortcut: "⌘B") {
@@ -56,110 +73,75 @@ private struct MenuBarPopoverView: View {
 
             Divider()
 
-            // Uniform-Width Right-Aligned Pop-Up Pickers
-            VStack(spacing: 7) {
-                HStack {
-                    Text("Work Interval")
-                        .font(.system(size: 12.5))
-                    Spacer()
-                    Picker("", selection: Binding(
-                        get: { manager.workIntervalSeconds },
-                        set: { manager.setWorkInterval(seconds: $0) }
-                    )) {
-                        ForEach(BreakManager.workIntervalPresetsMinutes, id: \.self) { mins in
-                            Text(mins == 60 ? "1 hour" : "\(mins) min").tag(mins * 60)
-                        }
-                        Divider()
-                        Text("10s Demo").tag(10)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .controlSize(.small)
-                    .frame(width: pickerWidth)
-                }
-                .padding(.horizontal, 4)
-
-                HStack {
-                    Text("Break Duration")
-                        .font(.system(size: 12.5))
-                    Spacer()
-                    Picker("", selection: Binding(
-                        get: { manager.breakDurationSeconds },
-                        set: { manager.setBreakDuration(seconds: $0) }
-                    )) {
-                        Text("20 sec").tag(20)
-                        Text("25 sec").tag(25)
-                        Text("30 sec").tag(30)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .controlSize(.small)
-                    .frame(width: pickerWidth)
-                }
-                .padding(.horizontal, 4)
-
-                HStack {
-                    Text("Menu Bar Icon")
-                        .font(.system(size: 12.5))
-                    Spacer()
-                    Picker("", selection: $manager.menuBarIconStyle) {
-                        ForEach(MenuBarIconStyle.allCases, id: \.self) { style in
-                            Text(style.label).tag(style)
+            // Pixel-identical, flush-right dropdown menus
+            VStack(spacing: 8) {
+                dropdownRow(
+                    title: "Work Interval",
+                    currentValue: workIntervalShortLabel
+                ) {
+                    ForEach(BreakManager.workIntervalPresetsMinutes, id: \.self) { mins in
+                        let label = mins == 60 ? "1 hour" : "\(mins) min"
+                        Button(label + (manager.workIntervalSeconds == mins * 60 ? " ✓" : "")) {
+                            manager.setWorkInterval(seconds: mins * 60)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .controlSize(.small)
-                    .frame(width: pickerWidth)
+                    Divider()
+                    Button("10s Demo" + (manager.workIntervalSeconds == 10 ? " ✓" : "")) {
+                        manager.setWorkInterval(seconds: 10)
+                    }
                 }
-                .padding(.horizontal, 4)
+
+                dropdownRow(
+                    title: "Break Duration",
+                    currentValue: "\(manager.breakDurationSeconds) sec"
+                ) {
+                    ForEach([20, 25, 30], id: \.self) { secs in
+                        Button("\(secs) sec" + (manager.breakDurationSeconds == secs ? " ✓" : "")) {
+                            manager.setBreakDuration(seconds: secs)
+                        }
+                    }
+                }
+
+                dropdownRow(
+                    title: "Menu Bar Icon",
+                    currentValue: manager.menuBarIconStyle.label
+                ) {
+                    ForEach(MenuBarIconStyle.allCases, id: \.self) { style in
+                        Button(style.label + (manager.menuBarIconStyle == style ? " ✓" : "")) {
+                            manager.menuBarIconStyle = style
+                        }
+                    }
+                }
             }
 
             Divider()
 
-            // Collapsible Advanced Section
-            VStack(alignment: .leading, spacing: 8) {
-                let isHovered = manager.hoveredMenuRow == "advanced"
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        manager.isAdvancedExpanded.toggle()
-                    }
-                }) {
-                    HStack {
-                        Text("Advanced")
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(isHovered ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(isHovered ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(.secondary))
-                            .rotationEffect(.degrees(manager.isAdvancedExpanded ? 90 : 0))
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(isHovered ? Color.accentColor : Color.clear)
-                    )
-                    .contentShape(Rectangle())
+            // Apple Control Center style sub-page drill-in (zero popover resize glitch)
+            let isAdvHovered = manager.hoveredMenuRow == "advanced"
+            Button(action: {
+                manager.hoveredMenuRow = nil
+                manager.isAdvancedExpanded = true
+            }) {
+                HStack {
+                    Text("Advanced")
+                        .font(.system(size: 13))
+                        .foregroundStyle(isAdvHovered ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(isAdvHovered ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(.tertiary))
                 }
-                .buttonStyle(.plain)
-                .onHover { hovering in
-                    manager.hoveredMenuRow = hovering ? "advanced" : (manager.hoveredMenuRow == "advanced" ? nil : manager.hoveredMenuRow)
-                }
-
-                if manager.isAdvancedExpanded {
-                    VStack(spacing: 8) {
-                        if manager.menuBarIconStyle != .none {
-                            toggleRow("Show Countdown", isOn: $manager.showMenuBarCountdown)
-                        }
-                        toggleRow("Blink Pacing Beeps (20×)", isOn: $manager.blinkBeepEnabled)
-                        toggleRow("Start Chime", isOn: $manager.soundEnabled)
-                        toggleRow("Launch at Login", isOn: $manager.launchAtLogin)
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.top, 2)
-                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(isAdvHovered ? Color.accentColor : Color.clear)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                manager.hoveredMenuRow = hovering ? "advanced" : (manager.hoveredMenuRow == "advanced" ? nil : manager.hoveredMenuRow)
             }
 
             Divider()
@@ -170,8 +152,99 @@ private struct MenuBarPopoverView: View {
             }
             .keyboardShortcut("q")
         }
-        .padding(11)
-        .frame(width: 276)
+    }
+
+    // MARK: - Advanced Sub-Page (Control Center Pattern)
+    private var advancedPage: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            let isBackHovered = manager.hoveredMenuRow == "back"
+            Button(action: {
+                manager.hoveredMenuRow = nil
+                manager.isAdvancedExpanded = false
+            }) {
+                HStack(spacing: 5) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(isBackHovered ? AnyShapeStyle(Color.white.opacity(0.9)) : AnyShapeStyle(.secondary))
+                    Text("Advanced")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(isBackHovered ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+                    Spacer()
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(isBackHovered ? Color.accentColor : Color.clear)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                manager.hoveredMenuRow = hovering ? "back" : (manager.hoveredMenuRow == "back" ? nil : manager.hoveredMenuRow)
+            }
+
+            Divider()
+
+            VStack(spacing: 10) {
+                if manager.menuBarIconStyle != .none {
+                    toggleRow("Show Countdown", isOn: $manager.showMenuBarCountdown)
+                }
+                toggleRow("Blink Pacing Beeps (20×)", isOn: $manager.blinkBeepEnabled)
+                toggleRow("Start Chime", isOn: $manager.soundEnabled)
+                toggleRow("Launch at Login", isOn: $manager.launchAtLogin)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private var workIntervalShortLabel: String {
+        if manager.workIntervalSeconds == 10 { return "10s Demo" }
+        let mins = manager.workIntervalSeconds / 60
+        return mins == 60 ? "1 hour" : "\(mins) min"
+    }
+
+    @ViewBuilder
+    private func dropdownRow<MenuContent: View>(
+        title: String,
+        currentValue: String,
+        @ViewBuilder content: () -> MenuContent
+    ) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 12.5))
+                .foregroundStyle(.primary)
+            Spacer()
+            Menu {
+                content()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(currentValue)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 8)
+                .frame(width: dropdownWidth, height: 22)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Color.primary.opacity(0.10))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .stroke(Color.primary.opacity(0.10), lineWidth: 0.5)
+                )
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        .padding(.horizontal, 6)
     }
 
     @ViewBuilder
