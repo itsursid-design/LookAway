@@ -21,7 +21,13 @@
 When staring at a screen, your blink rate drops by **50–66%**—leading to dry eyes, headaches, and long-term eye fatigue. LookAway makes the ophthalmologist-recommended **20-20-20 rule** effortless with a translucent macOS pill that unfolds right below your notch without stealing focus.
 
 <p align="center">
-  <img src="media/widget-render.png" alt="LookAway Liquid Glass Pill in Action" width="90%" />
+  <img src="media/v2-style-compact.png" alt="LookAway v2.0 — Compact Pill Liquid Glass" width="92%" />
+</p>
+
+<p align="center">
+  <img src="media/v2-style-large.png" alt="LookAway v2.0 — Large Pill Liquid Glass" width="45%" />
+  &nbsp;
+  <img src="media/v2-style-notch.png" alt="LookAway v2.0 — Expanded Notch Liquid Glass" width="45%" />
 </p>
 
 ---
@@ -36,7 +42,7 @@ When staring at a screen, your blink rate drops by **50–66%**—leading to dry
 2. **5 Seconds to Breathe** — A translucent Liquid Glass pill unfolds from the top of your screen, gently pulsating *"Look away..."* so you can shift your gaze into the distance.
 3. **20 Guided Blinks (1 per second)** — A soft, low-frequency **220 Hz** audio pulse paces 20 full blinks so you don't even have to look back at your screen. Toggle sound right on the pill anytime.
 
-> 🎬 **Watch the zoomed-in demo:** [media/LookAway-Demo.mp4](media/LookAway-Demo.mp4)
+> 🎬 **Watch the v2.0 demo (all 3 styles + audio):** [media/LookAway-v2-Demo.mp4](media/LookAway-v2-Demo.mp4)
 
 ---
 

@@ -49,35 +49,16 @@ private struct NotchGlassSurface<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
             content
-                .glassEffect(.regular.tint(Color.black.opacity(0.28)), in: shape)
-                .overlay(
-                    shape
-                        .stroke(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.32),
-                                    Color.white.opacity(0.10),
-                                    Color.white.opacity(0.22)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.75
-                        )
-                        .padding(.top, -1)
-                )
+                .glassEffect(.regular, in: shape)
         } else {
             content
                 .background(
-                    ZStack {
-                        VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, forceDark: true)
-                        Color.black.opacity(0.42)
-                    }
-                    .clipShape(shape)
+                    VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow)
+                        .clipShape(shape)
                 )
                 .overlay(
                     shape
-                        .stroke(Color.white.opacity(0.20), lineWidth: 1)
+                        .stroke(Color.primary.opacity(0.14), lineWidth: 0.75)
                         .padding(.top, -1)
                 )
         }
@@ -213,18 +194,18 @@ struct PillBannerView: View {
                     lineWidth: 3.0,
                     numberSize: 11,
                     checkSize: 14,
-                    isDarkNotch: true
+                    isDarkNotch: false
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(manager.phase == .completed ? "Eyes refreshed!" : manager.currentPrompt)
                         .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
 
                     Text(manager.breakSubtitle)
                         .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundColor(.white.opacity(0.76))
+                        .foregroundStyle(.secondary)
                         .opacity(manager.isBreathingRoom ? (manager.breathPulse ? 0.35 : 1.0) : 1.0)
                         .animation(.easeInOut(duration: 0.45), value: manager.breathPulse)
                         .lineLimit(1)
@@ -237,9 +218,9 @@ struct PillBannerView: View {
                         Button(action: { manager.blinkBeepEnabled.toggle() }) {
                             Image(systemName: manager.blinkBeepEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                                 .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundColor(manager.blinkBeepEnabled ? .white.opacity(0.92) : .white.opacity(0.45))
+                                .foregroundStyle(manager.blinkBeepEnabled ? .primary : .secondary)
                                 .frame(width: 24, height: 24)
-                                .background(Color.white.opacity(manager.isHoveringBanner ? 0.24 : 0.14))
+                                .background(Color.primary.opacity(manager.isHoveringBanner ? 0.14 : 0.08))
                                 .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
@@ -248,9 +229,9 @@ struct PillBannerView: View {
                         Button(action: { manager.skipBreak() }) {
                             Image(systemName: "xmark")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.white.opacity(0.85))
+                                .foregroundStyle(.secondary)
                                 .frame(width: 24, height: 24)
-                                .background(Color.white.opacity(manager.isHoveringBanner ? 0.24 : 0.14))
+                                .background(Color.primary.opacity(manager.isHoveringBanner ? 0.14 : 0.08))
                                 .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
@@ -264,7 +245,7 @@ struct PillBannerView: View {
         }
         .frame(width: 336)
         .modifier(NotchGlassSurface(shape: notchShape))
-        .shadow(color: Color.black.opacity(0.32), radius: 16, x: 0, y: 10)
+        .shadow(color: Color.black.opacity(0.18), radius: 16, x: 0, y: 8)
         .offset(y: manager.isBannerVisible ? 0 : -110)
         .opacity(manager.isBannerVisible ? 1 : 0)
         .animation(

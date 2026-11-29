@@ -393,7 +393,7 @@ private struct MenuBarPopoverView: View {
 
                             HStack(spacing: 3) {
                                 Circle()
-                                    .fill(Color.cyan)
+                                    .fill(Color.accentColor)
                                     .frame(width: 6, height: 6)
                                 RoundedRectangle(cornerRadius: 2)
                                     .fill(Color.black.opacity(0.45))
@@ -401,7 +401,7 @@ private struct MenuBarPopoverView: View {
                             }
                             .padding(.horizontal, 5)
                             .frame(width: 44, height: 12)
-                            .background(Color.white.opacity(0.85))
+                            .background(Color.white.opacity(0.86))
                             .clipShape(Capsule())
                         }
 
@@ -418,7 +418,7 @@ private struct MenuBarPopoverView: View {
 
                             HStack(spacing: 4) {
                                 Circle()
-                                    .fill(Color.cyan)
+                                    .fill(Color.accentColor)
                                     .frame(width: 8, height: 8)
                                 RoundedRectangle(cornerRadius: 2)
                                     .fill(Color.black.opacity(0.5))
@@ -431,35 +431,46 @@ private struct MenuBarPopoverView: View {
                         }
 
                     case .notch:
-                        UnevenRoundedRectangle(
-                            topLeadingRadius: 0,
-                            bottomLeadingRadius: 8,
-                            bottomTrailingRadius: 8,
-                            topTrailingRadius: 0
-                        )
-                        .fill(Color.black.opacity(0.84))
-                        .overlay(
+                        ZStack(alignment: .top) {
                             UnevenRoundedRectangle(
                                 topLeadingRadius: 0,
                                 bottomLeadingRadius: 8,
                                 bottomTrailingRadius: 8,
                                 topTrailingRadius: 0
                             )
-                            .stroke(Color.white.opacity(0.24), lineWidth: 0.75)
-                            .padding(.top, -1)
-                        )
-                        .overlay(alignment: .bottom) {
-                            HStack(spacing: 4) {
-                                Circle()
-                                    .fill(Color.cyan)
-                                    .frame(width: 7, height: 7)
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(Color.white.opacity(0.75))
-                                    .frame(width: 24, height: 3.5)
+                            .fill(Color.white.opacity(0.86))
+                            .overlay(
+                                UnevenRoundedRectangle(
+                                    topLeadingRadius: 0,
+                                    bottomLeadingRadius: 8,
+                                    bottomTrailingRadius: 8,
+                                    topTrailingRadius: 0
+                                )
+                                .stroke(Color.white.opacity(0.75), lineWidth: 0.75)
+                                .padding(.top, -1)
+                            )
+                            .overlay(alignment: .bottom) {
+                                HStack(spacing: 4) {
+                                    Circle()
+                                        .fill(Color.accentColor)
+                                        .frame(width: 7, height: 7)
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(Color.black.opacity(0.48))
+                                        .frame(width: 24, height: 3.5)
+                                }
+                                .padding(.bottom, 4.5)
                             }
-                            .padding(.bottom, 5)
+                            .frame(width: 54, height: 23)
+
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: 0,
+                                bottomLeadingRadius: 3,
+                                bottomTrailingRadius: 3,
+                                topTrailingRadius: 0
+                            )
+                            .fill(Color.black)
+                            .frame(width: 24, height: 5)
                         }
-                        .frame(width: 54, height: 22)
                     }
                 }
                 .frame(height: 44)
