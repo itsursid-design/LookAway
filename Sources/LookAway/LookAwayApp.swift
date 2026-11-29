@@ -26,29 +26,16 @@ struct LookAwayApp: App {
 private struct MenuBarPopoverView: View {
     @ObservedObject var manager: BreakManager
 
+    private let pickerWidth: CGFloat = 88
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            // Primary Action (normal native menu-row style, no blue fill)
-            Button(action: {
+        VStack(alignment: .leading, spacing: 10) {
+            // Primary Action with native macOS hover highlight
+            menuActionRow(id: "break", title: "Take Break Now", shortcut: "⌘B") {
+                manager.hoveredMenuRow = nil
                 NSApplication.shared.keyWindow?.orderOut(nil)
                 manager.triggerBreakNow()
-            }) {
-                HStack {
-                    Text("Take Break Now")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    Text("⌘B")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(Color.primary.opacity(0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .keyboardShortcut("b")
 
             Divider()
@@ -58,6 +45,7 @@ private struct MenuBarPopoverView: View {
                 Text("Notification Style")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
 
                 HStack(spacing: 7) {
                     styleCard(style: .compactPill, title: "Compact")
@@ -68,8 +56,8 @@ private struct MenuBarPopoverView: View {
 
             Divider()
 
-            // Right-Aligned Native Pop-Up Pickers
-            VStack(spacing: 8) {
+            // Uniform-Width Right-Aligned Pop-Up Pickers
+            VStack(spacing: 7) {
                 HStack {
                     Text("Work Interval")
                         .font(.system(size: 12.5))
@@ -82,13 +70,14 @@ private struct MenuBarPopoverView: View {
                             Text(mins == 60 ? "1 hour" : "\(mins) min").tag(mins * 60)
                         }
                         Divider()
-                        Text("10s (Demo)").tag(10)
+                        Text("10s Demo").tag(10)
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .controlSize(.small)
-                    .fixedSize()
+                    .frame(width: pickerWidth)
                 }
+                .padding(.horizontal, 4)
 
                 HStack {
                     Text("Break Duration")
@@ -105,8 +94,9 @@ private struct MenuBarPopoverView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .controlSize(.small)
-                    .fixedSize()
+                    .frame(width: pickerWidth)
                 }
+                .padding(.horizontal, 4)
 
                 HStack {
                     Text("Menu Bar Icon")
@@ -120,46 +110,95 @@ private struct MenuBarPopoverView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .controlSize(.small)
-                    .fixedSize()
-                }
-            }
-
-            Divider()
-
-            // Flush-Left Labels & Flush-Right Switches
-            VStack(spacing: 8) {
-                if manager.menuBarIconStyle != .none {
-                    toggleRow("Show Countdown", isOn: $manager.showMenuBarCountdown)
-                }
-                toggleRow("Blink Pacing Beeps (20×)", isOn: $manager.blinkBeepEnabled)
-                toggleRow("Start Chime", isOn: $manager.soundEnabled)
-                toggleRow("Launch at Login", isOn: $manager.launchAtLogin)
-            }
-
-            Divider()
-
-            // Quit
-            Button(action: {
-                NSApplication.shared.terminate(nil)
-            }) {
-                HStack {
-                    Text("Quit LookAway")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("⌘Q")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.tertiary)
+                    .frame(width: pickerWidth)
                 }
                 .padding(.horizontal, 4)
-                .padding(.vertical, 2)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+
+            Divider()
+
+            // Collapsible Advanced Section
+            VStack(alignment: .leading, spacing: 8) {
+                let isHovered = manager.hoveredMenuRow == "advanced"
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        manager.isAdvancedExpanded.toggle()
+                    }
+                }) {
+                    HStack {
+                        Text("Advanced")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(isHovered ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(isHovered ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                            .rotationEffect(.degrees(manager.isAdvancedExpanded ? 90 : 0))
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isHovered ? Color.accentColor : Color.clear)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering in
+                    manager.hoveredMenuRow = hovering ? "advanced" : (manager.hoveredMenuRow == "advanced" ? nil : manager.hoveredMenuRow)
+                }
+
+                if manager.isAdvancedExpanded {
+                    VStack(spacing: 8) {
+                        if manager.menuBarIconStyle != .none {
+                            toggleRow("Show Countdown", isOn: $manager.showMenuBarCountdown)
+                        }
+                        toggleRow("Blink Pacing Beeps (20×)", isOn: $manager.blinkBeepEnabled)
+                        toggleRow("Start Chime", isOn: $manager.soundEnabled)
+                        toggleRow("Launch at Login", isOn: $manager.launchAtLogin)
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
+                }
+            }
+
+            Divider()
+
+            // Quit with native macOS hover highlight
+            menuActionRow(id: "quit", title: "Quit LookAway", shortcut: "⌘Q") {
+                NSApplication.shared.terminate(nil)
+            }
             .keyboardShortcut("q")
         }
-        .padding(13)
+        .padding(11)
         .frame(width: 276)
+    }
+
+    @ViewBuilder
+    private func menuActionRow(id: String, title: String, shortcut: String, action: @escaping () -> Void) -> some View {
+        let isHovered = manager.hoveredMenuRow == id
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(isHovered ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+                Spacer()
+                Text(shortcut)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(isHovered ? AnyShapeStyle(Color.white.opacity(0.82)) : AnyShapeStyle(.tertiary))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isHovered ? Color.accentColor : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            manager.hoveredMenuRow = hovering ? id : (manager.hoveredMenuRow == id ? nil : manager.hoveredMenuRow)
+        }
     }
 
     @ViewBuilder

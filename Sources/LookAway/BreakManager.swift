@@ -37,8 +37,8 @@ enum MenuBarIconStyle: String, CaseIterable {
         case .cloud: return "Cloud"
         case .sparkles: return "Sparkles"
         case .leaf: return "Leaf"
-        case .dot: return "Minimal Dot"
-        case .none: return "Timer Only (No Icon)"
+        case .dot: return "Dot"
+        case .none: return "None"
         }
     }
 }
@@ -113,6 +113,8 @@ final class BreakManager: ObservableObject {
     @Published var breathPulse: Bool = false
     @Published var isBannerVisible: Bool = false
     @Published var isHoveringBanner: Bool = false
+    @Published var hoveredMenuRow: String? = nil
+    @Published var isAdvancedExpanded: Bool = false
     @Published var notchTopInset: CGFloat = 32
 
     let targetBlinks = 20
