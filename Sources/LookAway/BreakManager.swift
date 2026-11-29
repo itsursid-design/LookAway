@@ -136,9 +136,17 @@ final class BreakManager: ObservableObject {
     private let notificationStyleKey = "LookAway.notificationStyle"
     private let iconStyleKey = "LookAway.menuBarIconStyle"
     private let showCountdownKey = "LookAway.showMenuBarCountdown"
+    private let defaultLoginConfiguredKey = "LookAway.hasConfiguredDefaultLaunchAtLogin"
 
     init() {
         let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: defaultLoginConfiguredKey) {
+            defaults.set(true, forKey: defaultLoginConfiguredKey)
+            if SMAppService.mainApp.status != .enabled {
+                try? SMAppService.mainApp.register()
+            }
+            launchAtLogin = (SMAppService.mainApp.status == .enabled)
+        }
         if defaults.object(forKey: blinkBeepKey) != nil {
             blinkBeepEnabled = defaults.bool(forKey: blinkBeepKey)
         }
@@ -175,7 +183,7 @@ final class BreakManager: ObservableObject {
 
     private func observeSleepWake() {
         let nc = NSWorkspace.shared.notificationCenter
-        nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+        let handleSleep: @Sendable (Notification) -> Void = { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
                 self.cancelBreakTasks()
@@ -188,13 +196,25 @@ final class BreakManager: ObservableObject {
                 }
             }
         }
-        nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+        let handleWake: @Sendable (Notification) -> Void = { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
                 self.secondsRemaining = self.workIntervalSeconds
                 self.refreshTimeStrings()
             }
         }
+
+        nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main, using: handleSleep)
+        nc.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main, using: handleSleep)
+        nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: handleWake)
+        nc.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main, using: handleWake)
+
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsUnlocked"),
+            object: nil,
+            queue: .main,
+            using: handleWake
+        )
     }
 
     private func cancelBreakTasks() {

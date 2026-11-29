@@ -86,6 +86,7 @@ private struct NotchGlassSurface<S: InsettableShape>: ViewModifier {
 
 struct PillBannerView: View {
     @ObservedObject var manager: BreakManager
+    let notchTopInset: CGFloat
 
     private var notchShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
@@ -204,7 +205,7 @@ struct PillBannerView: View {
     private var notchBody: some View {
         VStack(spacing: 0) {
             Color.clear
-                .frame(height: manager.notchTopInset)
+                .frame(height: notchTopInset)
 
             HStack(spacing: 12) {
                 statusRing(

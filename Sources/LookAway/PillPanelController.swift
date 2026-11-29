@@ -8,28 +8,32 @@ final class PillPanel: NSPanel {
 
 @MainActor
 final class PillPanelController {
-    private var panel: PillPanel?
+    private var panels: [(panel: PillPanel, screen: NSScreen)] = []
     private var hideWorkItem: DispatchWorkItem?
 
     func show(manager: BreakManager) {
         hideWorkItem?.cancel()
         hideWorkItem = nil
+        teardownPanels()
 
-        if panel == nil {
-            createPanel(manager: manager)
+        // Show simultaneously on every connected display (built-in + extended monitors)
+        for screen in NSScreen.screens {
+            let insetTop = notchTopInset(for: screen)
+            let panel = createPanel(manager: manager, notchTopInset: insetTop)
+            positionPanel(panel: panel, on: screen, style: manager.notificationStyle)
+            panel.alphaValue = 1
+            panel.orderFrontRegardless()
+            panel.contentView?.layoutSubtreeIfNeeded()
+            panels.append((panel: panel, screen: screen))
         }
-        guard let panel else { return }
-
-        positionPanel(panel: panel, manager: manager)
-        panel.alphaValue = 1
-        panel.orderFrontRegardless()
-        panel.contentView?.layoutSubtreeIfNeeded()
     }
 
     func reposition(manager: BreakManager) {
-        guard let panel else { return }
-        positionPanel(panel: panel, manager: manager)
-        panel.contentView?.layoutSubtreeIfNeeded()
+        guard !panels.isEmpty else { return }
+        for entry in panels {
+            positionPanel(panel: entry.panel, on: entry.screen, style: manager.notificationStyle)
+            entry.panel.contentView?.layoutSubtreeIfNeeded()
+        }
     }
 
     func hide(immediately: Bool = false) {
@@ -37,25 +41,27 @@ final class PillPanelController {
         hideWorkItem = nil
 
         if immediately {
-            teardownPanel()
+            teardownPanels()
             return
         }
 
         let workItem = DispatchWorkItem { [weak self] in
-            self?.teardownPanel()
+            self?.teardownPanels()
         }
         hideWorkItem = workItem
-        // Let SwiftUI's upward collapse animation finish cleanly before freeing the glass surface
+        // Let SwiftUI's upward collapse animation finish cleanly before freeing all glass surfaces
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.30, execute: workItem)
     }
 
-    private func teardownPanel() {
-        panel?.orderOut(nil)
-        panel?.contentView = nil
-        panel = nil
+    private func teardownPanels() {
+        for entry in panels {
+            entry.panel.orderOut(nil)
+            entry.panel.contentView = nil
+        }
+        panels.removeAll()
     }
 
-    private func createPanel(manager: BreakManager) {
+    private func createPanel(manager: BreakManager, notchTopInset: CGFloat) -> PillPanel {
         let size = panelSize(for: manager.notificationStyle)
         let contentRect = NSRect(origin: .zero, size: size)
         let panel = PillPanel(
@@ -73,12 +79,12 @@ final class PillPanelController {
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
 
-        let hostingView = NSHostingView(rootView: PillBannerView(manager: manager))
+        let hostingView = NSHostingView(rootView: PillBannerView(manager: manager, notchTopInset: notchTopInset))
         hostingView.frame = contentRect
         hostingView.autoresizingMask = [.width, .height]
         panel.contentView = hostingView
 
-        self.panel = panel
+        return panel
     }
 
     private func panelSize(for style: NotificationStyle) -> NSSize {
@@ -92,50 +98,30 @@ final class PillPanelController {
         }
     }
 
-    private func positionPanel(panel: NSPanel, manager: BreakManager) {
-        let screen = targetScreen(for: manager.notificationStyle)
-        guard let screen else { return }
-
-        let size = panelSize(for: manager.notificationStyle)
+    private func positionPanel(panel: NSPanel, on screen: NSScreen, style: NotificationStyle) {
+        let size = panelSize(for: style)
         let screenFrame = screen.frame
         let x = screenFrame.midX - (size.width / 2)
 
         let y: CGFloat
-        switch manager.notificationStyle {
+        switch style {
         case .compactPill, .largePill:
-            // Float cleanly right below the menu bar / notch (accounting for 24pt top shadow padding)
             let menuBarHeight = screenFrame.maxY - screen.visibleFrame.maxY
             let topOffset = max(menuBarHeight, 34) + 10 - 24
             y = screenFrame.maxY - topOffset - size.height
 
         case .notch:
-            // Detect exact physical notch height on MacBook displays; use compact padding on non-notch displays
-            let insetTop: CGFloat
-            if hasNotch(screen) {
-                insetTop = max(screen.safeAreaInsets.top, 32)
-            } else {
-                insetTop = 10
-            }
-            if manager.notchTopInset != insetTop {
-                manager.notchTopInset = insetTop
-            }
-            // Anchor flush to the very top edge of the screen so it expands seamlessly from the notch
             y = screenFrame.maxY - size.height
         }
 
         panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
     }
 
-    private func targetScreen(for style: NotificationStyle) -> NSScreen? {
-        // For Notch style, prefer the MacBook's notched display if present; otherwise follow the active cursor screen
-        if style == .notch, let notched = NSScreen.screens.first(where: { hasNotch($0) }) {
-            return notched
+    private func notchTopInset(for screen: NSScreen) -> CGFloat {
+        if hasNotch(screen) {
+            return max(screen.safeAreaInsets.top, 32)
         }
-        let mouseLocation = NSEvent.mouseLocation
-        if let active = NSScreen.screens.first(where: { NSMouseInRect(mouseLocation, $0.frame, false) }) {
-            return active
-        }
-        return NSScreen.screens.first(where: { hasNotch($0) }) ?? NSScreen.main ?? NSScreen.screens.first
+        return 10
     }
 
     private func hasNotch(_ screen: NSScreen) -> Bool {
